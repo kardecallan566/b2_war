@@ -7,6 +7,7 @@ SAMPLE_RATE = 44100  # Samples per second
 DURATION_SHOOT = 0.1 # seconds
 DURATION_EXPLOSION = 0.4 # seconds
 DURATION_POWERUP = 0.3 # seconds
+DURATION_COIN = 0.15 # seconds
 
 def generate_sound_array(freq, duration, decay_rate=3.0, wave_type='sine'):
     """Generates a numpy array for a sound with a decay."""
@@ -25,8 +26,11 @@ def generate_sound_array(freq, duration, decay_rate=3.0, wave_type='sine'):
     decay = np.exp(-decay_rate * t)
     audio *= decay
     
-    # Normalize to 16-bit range
-    audio_normalized = audio * 32767 / np.max(np.abs(audio))
+    # Avoid division by zero if audio is silent
+    if np.max(np.abs(audio)) > 0:
+        audio_normalized = audio * 32767 / np.max(np.abs(audio))
+    else:
+        audio_normalized = audio
     return audio_normalized.astype(np.int16)
 
 def create_sound_from_array(arr):
@@ -49,8 +53,12 @@ def generate_explosion_sound():
 
 def generate_powerup_sound():
     """Generates a rising tone for collecting a power-up."""
-    # Create two tones and concatenate them
     part1 = generate_sound_array(freq=523.25, duration=DURATION_POWERUP/2, decay_rate=2.0, wave_type='sine') # C5
     part2 = generate_sound_array(freq=659.25, duration=DURATION_POWERUP/2, decay_rate=2.0, wave_type='sine') # E5
     sound_arr = np.concatenate((part1, part2))
+    return create_sound_from_array(sound_arr)
+
+def generate_coin_sound():
+    """Generates a bright, quick 'clink' sound for collecting a coin."""
+    sound_arr = generate_sound_array(freq=1300.0, duration=DURATION_COIN, decay_rate=9.0, wave_type='sine')
     return create_sound_from_array(sound_arr)

@@ -15,6 +15,7 @@ class Player(pygame.sprite.Sprite):
         # --- Upgradeable Attributes ---
         self.movement_speed = 1
         self.movement_range_multiplier = 1.0
+        self.bullet_damage = 50 # Base damage for bullets
 
         # Internal state for movement
         self._angle = 0
@@ -26,5 +27,5 @@ class Player(pygame.sprite.Sprite):
         self._angle += 0.02 * self.movement_speed
 
     def shoot(self):
-        """Creates and returns a bullet instance using the stored bullet image."""
-        return Bullet(self.rect.centerx, self.rect.top, self.bullet_image)
+        """Creates and returns a bullet instance with the player's damage."""
+        return Bullet(self.rect.centerx, self.rect.top, self.bullet_image, self.bullet_damage)
