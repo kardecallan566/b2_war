@@ -6,6 +6,8 @@ from src.player.player import Player
 from src.enemies.enemy_types import BasicEnemy, ZigzagEnemy, FastEnemy
 from src.player.bullet import Bullet
 from src.powerups.powerup import FireRateBoost
+from src.sound.sfx_manager import SFXManager
+from src.sound import sfx_generator # Import the new generator
 
 # --- Game Constants ---
 SCREEN_WIDTH = 800
@@ -21,6 +23,8 @@ WHITE = (255, 255, 255)
 # --- Asset Paths ---
 assets_path = os.path.join(os.path.dirname(__file__), 'assets')
 img_path = os.path.join(assets_path, 'images')
+sfx_path = os.path.join(assets_path, 'sfx')
+
 
 # --- Game Initialization ---
 pygame.init()
@@ -29,6 +33,9 @@ screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 pygame.display.set_caption("B2 War Mobile")
 clock = pygame.time.Clock()
 score_font = pygame.font.SysFont("monospace", 35)
+
+# --- Sound Manager ---
+sfx_manager = SFXManager()
 
 # --- Load Graphics ---
 try:
@@ -46,6 +53,20 @@ except pygame.error as e:
     print("Please ensure assets/images contains: player.png, enemy.png, bullet.png, powerup_firerate.png")
     pygame.quit()
     exit()
+
+# --- Generate and Load Sounds ---
+# Using the new generator for SFX
+sfx_manager.add_sound("shoot", sfx_generator.generate_shoot_sound())
+sfx_manager.add_sound("explosion", sfx_generator.generate_explosion_sound())
+sfx_manager.add_sound("powerup", sfx_generator.generate_powerup_sound())
+
+# Still loading music from file
+try:
+    sfx_manager.load_music("background", os.path.join(sfx_path, "background.mp3"))
+except pygame.error as e:
+    print(f"Could not load background music: {e}")
+    print("Consider adding a background.mp3 to the assets/sfx folder.")
+
 
 # --- Sprite Groups ---
 all_sprites = pygame.sprite.Group()
@@ -73,6 +94,9 @@ last_shot_time = pygame.time.get_ticks()
 shoot_delay = DEFAULT_SHOOT_DELAY
 powerup_end_time = 0
 
+# --- Start Music ---
+sfx_manager.play_music("background")
+
 # --- Game Loop ---
 while running:
     clock.tick(FPS)
@@ -94,6 +118,7 @@ while running:
         bullet = player.shoot()
         all_sprites.add(bullet)
         bullets.add(bullet)
+        sfx_manager.play_sound("shoot")
 
     # --- Update ---
     all_sprites.update()
@@ -104,6 +129,7 @@ while running:
     for hit in hits:
         score += 10
         spawn_enemy()
+        sfx_manager.play_sound("explosion")
         # Chance to drop a power-up
         if random.random() > 0.9: # 10% chance
             powerup = FireRateBoost(hit.rect.center, powerup_firerate_img)
@@ -113,6 +139,7 @@ while running:
     # Player-Powerup
     hits = pygame.sprite.spritecollide(player, powerups, True)
     for hit in hits:
+        sfx_manager.play_sound("powerup")
         if isinstance(hit, FireRateBoost):
             shoot_delay = DEFAULT_SHOOT_DELAY / 2 # Double the fire rate
             powerup_end_time = now + POWERUP_DURATION # Set timer
